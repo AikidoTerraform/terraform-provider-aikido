@@ -71,7 +71,7 @@ func CreateGCPOrganization(ctx context.Context, apiClient *client.Client, input 
 	defer client.InvalidateCached(apiClient, cacheKey)
 
 	var created struct {
-		ID int64 `json:"id"`
+		ID int64 `json:"cloud_id"`
 	}
 
 	if err := apiClient.Do(ctx, http.MethodPost, GCPOrgPath, input, &created); err != nil {

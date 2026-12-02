@@ -70,32 +70,38 @@ func (r *GCPCloudResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 		Description: "Connects a GCP project or organization management project to Aikido.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
-				Computed: true,
+				Computed:    true,
+				Description: "Aikido cloud ID.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
 			"name": schema.StringAttribute{
-				Required: true,
+				Required:    true,
+				Description: "Display name for this cloud connection.",
 			},
 			"project_id": schema.StringAttribute{
-				Required: true,
+				Required:    true,
+				Description: "GCP project ID used for scanning. Changing it forces replacement.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
 			},
 			"access_key": schema.StringAttribute{
-				Required:  true,
-				Sensitive: true,
+				Required:    true,
+				Sensitive:   true,
+				Description: "GCP service account key or Workload Identity Federation configuration. The API does not return this value; it is stored in Terraform state.",
 			},
 			"environment": schema.StringAttribute{
-				Required: true,
+				Required:    true,
+				Description: "Environment purpose used for severity weighting: production, staging, development, or mixed.",
 				Validators: []validator.String{
 					stringvalidator.OneOf(clouds.SupportedEnvironments...),
 				},
 			},
 			"organization": schema.SingleNestedAttribute{
-				Optional: true,
+				Optional:    true,
+				Description: "GCP organization sync configuration. Adding or removing this block forces replacement. Sync scopes are updatable; scan flags are create-only.",
 				PlanModifiers: []planmodifier.Object{
 					objectplanmodifier.RequiresReplaceIf(
 						func(_ context.Context, req planmodifier.ObjectRequest, resp *objectplanmodifier.RequiresReplaceIfFuncResponse) {
@@ -107,41 +113,48 @@ func (r *GCPCloudResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				},
 				Attributes: map[string]schema.Attribute{
 					"is_management_account": schema.BoolAttribute{
-						Computed: true,
+						Computed:    true,
+						Description: "True for a connected GCP management account.",
 					},
 					"organization_id": schema.StringAttribute{
-						Required: true,
+						Required:    true,
+						Description: "GCP organization ID. Changing it forces replacement.",
 					},
 					"included_folders": schema.ListAttribute{
 						Optional:    true,
 						Computed:    true,
 						Default:     empty,
 						ElementType: types.StringType,
+						Description: "Folder IDs to sync. An empty list means the full organization scope.",
 					},
 					"excluded_folders": schema.ListAttribute{
 						Optional:    true,
 						Computed:    true,
 						Default:     empty,
 						ElementType: types.StringType,
+						Description: "Folder IDs excluded from organization sync. Defaults to an empty list.",
 					},
 					"excluded_projects": schema.ListAttribute{
 						Optional:    true,
 						Computed:    true,
 						Default:     empty,
 						ElementType: types.StringType,
+						Description: "Project IDs excluded from organization sync. Defaults to an empty list.",
 					},
 					"container_scan_enabled": schema.BoolAttribute{
-						Optional: true,
-						Computed: true,
-						Default:  booldefault.StaticBool(false),
+						Optional:    true,
+						Computed:    true,
+						Default:     booldefault.StaticBool(false),
+						Description: "Enable organization-wide Artifact Registry scanning. Defaults to false. Changing it forces replacement.",
 						PlanModifiers: []planmodifier.Bool{
 							boolplanmodifier.RequiresReplace(),
 						},
 					},
 					"vm_scan_enabled": schema.BoolAttribute{
-						Optional: true,
-						Computed: true,
-						Default:  booldefault.StaticBool(false),
+						Optional:    true,
+						Computed:    true,
+						Default:     booldefault.StaticBool(false),
+						Description: "Enable organization-wide VM scanning. Defaults to false. Changing it forces replacement.",
 						PlanModifiers: []planmodifier.Bool{
 							boolplanmodifier.RequiresReplace(),
 						},
@@ -149,10 +162,12 @@ func (r *GCPCloudResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				},
 			},
 			"external_id": schema.StringAttribute{
-				Computed: true,
+				Computed:    true,
+				Description: "GCP project ID returned by Aikido.",
 			},
 			"last_scanned_at": schema.Int64Attribute{
-				Computed: true,
+				Computed:    true,
+				Description: "Unix timestamp of the last scan, or -1 when no scan has completed.",
 			},
 		},
 	}

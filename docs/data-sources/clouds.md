@@ -3,12 +3,12 @@
 page_title: "Aikido Clouds"
 subcategory: ""
 description: |-
-  Looks up connected Aikido AWS and Azure clouds. Filters combine with AND; a filter that matches nothing yields an empty list rather than an error.
+  Looks up connected Aikido AWS, Azure, and GCP clouds. Filters combine with AND; a filter that matches nothing yields an empty list rather than an error.
 ---
 
 # aikido_clouds (Data Source)
 
-Looks up connected Aikido AWS and Azure clouds. Filters combine with AND; a filter that matches nothing yields an empty list rather than an error.
+Looks up connected Aikido AWS, Azure, and GCP clouds. Filters combine with AND; a filter that matches nothing yields an empty list rather than an error.
 
 ## Example Usage
 
@@ -49,6 +49,19 @@ output "azure_management_group_ids" {
   ]
 }
 
+# GCP organization management projects.
+data "aikido_clouds" "gcp_management" {
+  cloud_provider        = "gcp"
+  is_management_account = true
+}
+
+output "gcp_included_folders" {
+  value = [
+    for cloud in data.aikido_clouds.gcp_management.clouds :
+    cloud.gcp.organization.included_folders
+  ]
+}
+
 resource "aikido_team_resource" "clouds" {
   for_each = toset([for id in data.aikido_clouds.aws.ids : tostring(id)])
 
@@ -62,7 +75,7 @@ resource "aikido_team_resource" "clouds" {
 
 ### Optional
 
-- `cloud_provider` (String) Only return clouds for this provider: aws or azure.
+- `cloud_provider` (String) Only return clouds for this provider: aws, azure, or gcp.
 - `environment` (String) Only return clouds with this environment purpose. One of: production, staging, development, mixed.
 - `external_id` (String) Only return clouds whose provider-specific external ID is exactly this. For AWS this is the account ID; for Azure it is the subscription ID.
 - `is_management_account` (Boolean) Only return organization management accounts (true) or non-management clouds (false).
@@ -83,6 +96,7 @@ Read-Only:
 - `cloud_provider` (String) Cloud provider identifier.
 - `environment` (String) Environment purpose. One of: production, staging, development, mixed.
 - `external_id` (String) Provider-specific external ID. For AWS this is the account ID; for Azure it is the subscription ID.
+- `gcp` (Attributes) GCP-specific attributes. Null when cloud_provider is not gcp. (see [below for nested schema](#nestedatt--clouds--gcp))
 - `id` (String) Aikido cloud ID.
 - `last_scanned_at` (Number) Unix timestamp of the last cloud scan, or -1 when no scan has completed yet.
 - `name` (String) Display name of the cloud connection.
@@ -130,4 +144,27 @@ Read-Only:
 - `excluded_subscription_ids` (List of String) Subscription IDs excluded from sync.
 - `management_group_ids` (List of String) Management group IDs to sync. An empty list means tenant root scope.
 - `organization_id` (String) Azure directory ID of the connected organization.
+- `vm_scan_enabled` (Boolean) Whether organization-wide VM scanning is enabled.
+
+
+
+<a id="nestedatt--clouds--gcp"></a>
+### Nested Schema for `clouds.gcp`
+
+Read-Only:
+
+- `is_management_account` (Boolean) Whether this cloud is an organization management account.
+- `organization` (Attributes) GCP Organization sync settings when this cloud is a management account. Null for single-account connections. (see [below for nested schema](#nestedatt--clouds--gcp--organization))
+- `project_id` (String) GCP project ID.
+
+<a id="nestedatt--clouds--gcp--organization"></a>
+### Nested Schema for `clouds.gcp.organization`
+
+Read-Only:
+
+- `container_scan_enabled` (Boolean) Whether organization-wide Artifact Registry scanning is enabled.
+- `excluded_folders` (List of String) Folder IDs excluded from organization sync.
+- `excluded_projects` (List of String) Project IDs excluded from organization sync.
+- `included_folders` (List of String) Folder IDs included in organization sync.
+- `organization_id` (String) GCP Organizations ID, for example o-1234567890.
 - `vm_scan_enabled` (Boolean) Whether organization-wide VM scanning is enabled.
