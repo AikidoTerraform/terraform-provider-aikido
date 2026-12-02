@@ -79,6 +79,21 @@ func TestSplitCommaSeparated(t *testing.T) {
 	}
 }
 
+func TestGCPOrganizationScopeIDs(t *testing.T) {
+	if got := GCPOrganizationFolderIDs("organizations/123", "123"); len(got) != 0 {
+		t.Fatalf("organization scope = %v, want empty", got)
+	}
+	if got := GCPOrganizationFolderIDs("folders/456,folders/789", "123"); strings.Join(got, ",") != "456,789" {
+		t.Fatalf("folder scope = %v", got)
+	}
+	if got := GCPIDsWithPrefix("folders/456,projects/blocked", "folders/"); strings.Join(got, ",") != "456" {
+		t.Fatalf("filtered IDs = %v", got)
+	}
+	if got := GCPAddPrefix([]string{"456", "folders/789"}, "folders/"); strings.Join(got, ",") != "folders/456,folders/789" {
+		t.Fatalf("prefixed IDs = %v", got)
+	}
+}
+
 func TestCreateAWSAndList(t *testing.T) {
 	var createBody CreateAWSInput
 	var listQuery string

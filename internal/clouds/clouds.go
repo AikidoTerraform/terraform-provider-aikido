@@ -28,7 +28,7 @@ const (
 	EnvironmentMixed       = "mixed"
 )
 
-var SupportedProviders = []string{ProviderAWS, ProviderAzure}
+var SupportedProviders = []string{ProviderAWS, ProviderAzure, ProviderGCP}
 
 // SupportedEnvironments are the environment purpose values the API accepts.
 var SupportedEnvironments = []string{
@@ -56,6 +56,7 @@ type Cloud struct {
 
 	AWS   *AWSDetails   `json:"-"`
 	Azure *AzureDetails `json:"-"`
+	GCP   *GCPDetails   `json:"-"`
 }
 
 type CloudOrganization struct {
@@ -209,6 +210,9 @@ func (c *Cloud) UnmarshalJSON(data []byte) error {
 	case ProviderAzure:
 		next.Azure = &AzureDetails{}
 		details = next.Azure
+	case ProviderGCP:
+		next.GCP = &GCPDetails{}
+		details = next.GCP
 	}
 
 	if details != nil {
@@ -237,6 +241,10 @@ func (c Cloud) MarshalJSON() ([]byte, error) {
 	case ProviderAzure:
 		if c.Azure != nil {
 			details = c.Azure
+		}
+	case ProviderGCP:
+		if c.GCP != nil {
+			details = c.GCP
 		}
 	}
 
