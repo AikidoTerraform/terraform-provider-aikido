@@ -38,7 +38,7 @@ func TestUsersDataSourceRejectsHiddenCharactersInEmail(t *testing.T) {
 
 			var response datasource.ReadResponse
 			dataSource.Read(t.Context(), datasource.ReadRequest{
-				Config: tfsdk.Config{Schema: config.Schema, Raw: config.Raw},
+				Config: tfsdk.Config(config),
 			}, &response)
 
 			errors := response.Diagnostics.Errors()
