@@ -5,8 +5,53 @@ import (
 	"testing"
 
 	"github.com/AikidoTerraform/terraform-provider-aikido/internal/users"
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
+
+func TestUsersDataSourceRejectsHiddenCharactersInEmail(t *testing.T) {
+	dataSource := &usersDataSource{}
+	var schemaResponse datasource.SchemaResponse
+	dataSource.Schema(t.Context(), datasource.SchemaRequest{}, &schemaResponse)
+	tests := []struct {
+		name      string
+		character string
+		codePoint string
+	}{
+		{"space", " ", "U+0020"},
+		{"nonbreaking space", "\u00A0", "U+00A0"},
+		{"control character", "\x00", "U+0000"},
+		{"zero-width space", "\u200B", "U+200B"},
+		{"bidirectional override", "\u202E", "U+202E"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			config := tfsdk.State{Schema: schemaResponse.Schema}
+			if diagnostics := config.Set(t.Context(), usersDataSourceModel{
+				Email: types.StringValue("someone@example.com" + test.character),
+			}); diagnostics.HasError() {
+				t.Fatalf("encode config: %v", diagnostics)
+			}
+
+			var response datasource.ReadResponse
+			dataSource.Read(t.Context(), datasource.ReadRequest{
+				Config: tfsdk.Config{Schema: config.Schema, Raw: config.Raw},
+			}, &response)
+
+			errors := response.Diagnostics.Errors()
+			if len(errors) != 1 || !strings.Contains(errors[0].Detail(), test.codePoint) {
+				t.Fatalf("got diagnostics %v, want one error identifying %s", errors, test.codePoint)
+			}
+			attributeError, ok := errors[0].(diag.DiagnosticWithPath)
+			if !ok || !attributeError.Path().Equal(path.Root("email")) {
+				t.Errorf("got diagnostic %v, want path email", errors[0])
+			}
+		})
+	}
+}
 
 func TestUserMatchesFilters(t *testing.T) {
 	user := users.User{

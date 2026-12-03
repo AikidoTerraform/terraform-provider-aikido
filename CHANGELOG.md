@@ -1,6 +1,7 @@
 ## 1.10.0
 
 - **New Resource:** `aikido_task_tracking_code_repo_mapping` — maps Aikido code repositories to task-tracker projects (Linear, Jira, and others) via the public `mapCodeReposToProjects` API.
+- **Bug Fix:** `aikido_users` now reports an error identifying the first space or non-printable character in an email filter, such as a zero-width space, instead of silently returning no matches.
 
 ## 1.9.0
 
