@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/AikidoTerraform/terraform-provider-aikido/internal/client"
+	"github.com/AikidoTerraform/terraform-provider-aikido/internal/helpers"
 	"github.com/AikidoTerraform/terraform-provider-aikido/internal/users"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -161,6 +162,11 @@ func (d *usersDataSource) Read(ctx context.Context, request datasource.ReadReque
 	}
 
 	response.Diagnostics.Append(unknownUserFilterDiagnostics(config)...)
+	if response.Diagnostics.HasError() {
+		return
+	}
+
+	response.Diagnostics.Append(helpers.NonPrintableStringDiagnostics("email", config.Email.ValueString())...)
 	if response.Diagnostics.HasError() {
 		return
 	}
