@@ -108,6 +108,13 @@ func (r *AzureCloudResource) Schema(_ context.Context, _ resource.SchemaRequest,
 				Required:    true,
 				Sensitive:   true,
 				Description: "Client secret for the registered application. Changes rotate the credentials. The API does not return this value; it is stored in Terraform state.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplaceIf(
+						clouds.CloudCredentialsRequiresReplaceWhenOrganization,
+						"client secret",
+						"Changing the client secret on an organization-linked cloud forces replacement.",
+					),
+				},
 			},
 			"environment": schema.StringAttribute{
 				Required:    true,

@@ -91,6 +91,14 @@ func (r *GCPCloudResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				Required:    true,
 				Sensitive:   true,
 				Description: "GCP service account key or Workload Identity Federation configuration. The API does not return this value; it is stored in Terraform state.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplaceIf(
+						clouds.CloudCredentialsRequiresReplaceWhenOrganization,
+						"organization access key",
+						"Changing the access key on an organization-linked cloud forces replacement.",
+					),
+				},
+			},
 			},
 			"environment": schema.StringAttribute{
 				Required:    true,
@@ -119,6 +127,9 @@ func (r *GCPCloudResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 					"organization_id": schema.StringAttribute{
 						Required:    true,
 						Description: "GCP organization ID. Changing it forces replacement.",
+						PlanModifiers: []planmodifier.String{
+							stringplanmodifier.RequiresReplace(),
+						},
 					},
 					"included_folders": schema.ListAttribute{
 						Optional:    true,

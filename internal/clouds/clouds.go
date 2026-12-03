@@ -12,6 +12,9 @@ import (
 
 	"github.com/AikidoTerraform/terraform-provider-aikido/internal/client"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -316,4 +319,14 @@ func ParseCloudID(cloudID string) (int64, error) {
 	}
 
 	return id, nil
+}
+
+func CloudCredentialsRequiresReplaceWhenOrganization(ctx context.Context, req planmodifier.StringRequest, resp *stringplanmodifier.RequiresReplaceIfFuncResponse) {
+	var organization types.Object
+	resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("organization"), &organization)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	
+	resp.RequiresReplace = !organization.IsNull() && !organization.IsUnknown()
 }
