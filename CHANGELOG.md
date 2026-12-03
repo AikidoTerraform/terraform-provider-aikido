@@ -6,6 +6,10 @@ FEATURES:
 - **New Resource:** `aikido_custom_sast_rule` creates and manages custom security checks for code repository scans.
 - **New Data Source:** `aikido_custom_sast_rules` lists the workspace's custom SAST rules and identifies rules that failed during a scan.
 
+BUG FIXES:
+
+- `aikido_users` now reports an error identifying the first space or non-printable character in an email filter, such as a zero-width space, instead of silently returning no matches.
+
 ## 1.8.0
 
 FEATURES:
