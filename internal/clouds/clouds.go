@@ -327,6 +327,6 @@ func CloudCredentialsRequiresReplaceWhenOrganization(ctx context.Context, req pl
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	
+
 	resp.RequiresReplace = !organization.IsNull() && !organization.IsUnknown()
 }

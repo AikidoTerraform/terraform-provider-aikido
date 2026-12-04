@@ -99,7 +99,6 @@ func (r *GCPCloudResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 					),
 				},
 			},
-			},
 			"environment": schema.StringAttribute{
 				Required:    true,
 				Description: "Environment purpose used for severity weighting: production, staging, development, or mixed.",
