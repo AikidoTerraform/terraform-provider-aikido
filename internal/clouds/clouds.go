@@ -12,6 +12,9 @@ import (
 
 	"github.com/AikidoTerraform/terraform-provider-aikido/internal/client"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -28,7 +31,7 @@ const (
 	EnvironmentMixed       = "mixed"
 )
 
-var SupportedProviders = []string{ProviderAWS, ProviderAzure}
+var SupportedProviders = []string{ProviderAWS, ProviderAzure, ProviderGCP}
 
 // SupportedEnvironments are the environment purpose values the API accepts.
 var SupportedEnvironments = []string{
@@ -56,6 +59,7 @@ type Cloud struct {
 
 	AWS   *AWSDetails   `json:"-"`
 	Azure *AzureDetails `json:"-"`
+	GCP   *GCPDetails   `json:"-"`
 }
 
 type CloudOrganization struct {
@@ -209,6 +213,9 @@ func (c *Cloud) UnmarshalJSON(data []byte) error {
 	case ProviderAzure:
 		next.Azure = &AzureDetails{}
 		details = next.Azure
+	case ProviderGCP:
+		next.GCP = &GCPDetails{}
+		details = next.GCP
 	}
 
 	if details != nil {
@@ -237,6 +244,10 @@ func (c Cloud) MarshalJSON() ([]byte, error) {
 	case ProviderAzure:
 		if c.Azure != nil {
 			details = c.Azure
+		}
+	case ProviderGCP:
+		if c.GCP != nil {
+			details = c.GCP
 		}
 	}
 
@@ -308,4 +319,14 @@ func ParseCloudID(cloudID string) (int64, error) {
 	}
 
 	return id, nil
+}
+
+func CloudCredentialsRequiresReplaceWhenOrganization(ctx context.Context, req planmodifier.StringRequest, resp *stringplanmodifier.RequiresReplaceIfFuncResponse) {
+	var organization types.Object
+	resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("organization"), &organization)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	resp.RequiresReplace = !organization.IsNull() && !organization.IsUnknown()
 }

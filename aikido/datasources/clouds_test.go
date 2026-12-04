@@ -57,7 +57,11 @@ func azureOrgCloud() clouds.Cloud {
 }
 
 func allTestClouds() []clouds.Cloud {
-	return []clouds.Cloud{awsCloud(), awsOrgCloud(), azureCloud(), azureOrgCloud(), {ID: 5, Name: "GCP prod", Provider: "gcp"}}
+	return []clouds.Cloud{awsCloud(), awsOrgCloud(), azureCloud(), azureOrgCloud(), {
+		ID: 5, Name: "GCP prod", Provider: clouds.ProviderGCP, Environment: "production",
+		ExternalID: "gcp-project",
+		GCP:        &clouds.GCPDetails{ProjectID: "gcp-project"},
+	}}
 }
 
 func supportedTestClouds() []clouds.Cloud {
@@ -93,7 +97,7 @@ func TestMatchingClouds_Filters(t *testing.T) {
 		{
 			name:    "no filter returns every supported cloud",
 			config:  cloudsDataSourceModel{},
-			wantIDs: []int64{1, 2, 3, 4},
+			wantIDs: []int64{1, 2, 3, 4, 5},
 		},
 		{
 			name:    "cloud_provider selects aws",
@@ -108,7 +112,7 @@ func TestMatchingClouds_Filters(t *testing.T) {
 		{
 			name:    "non-management account filter",
 			config:  cloudsDataSourceModel{IsManagementAccount: types.BoolValue(false)},
-			wantIDs: []int64{1, 3},
+			wantIDs: []int64{1, 3, 5},
 		},
 		{
 			name:    "azure management account filter",
@@ -121,9 +125,9 @@ func TestMatchingClouds_Filters(t *testing.T) {
 			wantIDs: []int64{1},
 		},
 		{
-			name:    "unsupported provider clouds are not listed",
+			name:    "GCP clouds are listed",
 			config:  cloudsDataSourceModel{Name: types.StringValue("GCP prod")},
-			wantIDs: []int64{},
+			wantIDs: []int64{5},
 		},
 		{
 			name:    "external_id matches",
@@ -180,7 +184,12 @@ func TestCloudsDataSourceStateMatchesSchema(t *testing.T) {
 	if diagnostics := state.Get(ctx, &roundTrip); diagnostics.HasError() {
 		t.Fatal(diagnostics)
 	}
-	if len(roundTrip.Clouds) != 4 || !roundTrip.Clouds[0].Azure.IsNull() || roundTrip.Clouds[3].Azure.IsNull() || roundTrip.Clouds[0].AWS.IsNull() || !roundTrip.Clouds[3].AWS.IsNull() {
+	if len(roundTrip.Clouds) != 5 ||
+		!roundTrip.Clouds[0].Azure.IsNull() ||
+		roundTrip.Clouds[3].Azure.IsNull() ||
+		roundTrip.Clouds[0].AWS.IsNull() ||
+		!roundTrip.Clouds[3].AWS.IsNull() ||
+		roundTrip.Clouds[4].GCP.IsNull() {
 		t.Fatalf("unexpected round-trip state: %#v", roundTrip)
 	}
 }

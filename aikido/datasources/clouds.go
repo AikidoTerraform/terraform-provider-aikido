@@ -49,6 +49,7 @@ type cloudModel struct {
 	LastScannedAt types.Int64  `tfsdk:"last_scanned_at"`
 	AWS           types.Object `tfsdk:"aws"`
 	Azure         types.Object `tfsdk:"azure"`
+	GCP           types.Object `tfsdk:"gcp"`
 }
 
 func (d *cloudsDataSource) Metadata(_ context.Context, request datasource.MetadataRequest, response *datasource.MetadataResponse) {
@@ -57,7 +58,7 @@ func (d *cloudsDataSource) Metadata(_ context.Context, request datasource.Metada
 
 func (d *cloudsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, response *datasource.SchemaResponse) {
 	response.Schema = schema.Schema{
-		Description: "Looks up connected Aikido AWS and Azure clouds. " +
+		Description: "Looks up connected Aikido AWS, Azure, and GCP clouds. " +
 			"Filters combine with AND; a filter that matches nothing yields an empty list rather than an error.",
 		Attributes: map[string]schema.Attribute{
 			"name": schema.StringAttribute{
@@ -66,7 +67,7 @@ func (d *cloudsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest,
 			},
 			"cloud_provider": schema.StringAttribute{
 				Optional:    true,
-				Description: "Only return clouds for this provider: aws or azure.",
+				Description: "Only return clouds for this provider: aws, azure, or gcp.",
 				Validators: []validator.String{
 					stringvalidator.OneOf(clouds.SupportedProviders...),
 				},
@@ -122,6 +123,7 @@ func (d *cloudsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest,
 						},
 						"azure": cloudhelpers.AzureSchema(),
 						"aws":   cloudhelpers.AWSSchema(),
+						"gcp":   cloudhelpers.GCPSchema(),
 					},
 				},
 			},
@@ -223,6 +225,8 @@ func cloudMatchesFilters(cloud clouds.Cloud, config cloudsDataSourceModel) bool 
 			isManagement = cloud.AWS != nil && cloud.AWS.IsManagementAccount
 		case clouds.ProviderAzure:
 			isManagement = cloud.Azure != nil && cloud.Azure.IsManagementAccount
+		case clouds.ProviderGCP:
+			isManagement = cloud.GCP != nil && cloud.GCP.IsManagementAccount
 		}
 
 		if isManagement != config.IsManagementAccount.ValueBool() {
@@ -258,6 +262,13 @@ func cloudModelFromAPI(ctx context.Context, cloud clouds.Cloud) (cloudModel, dia
 		return cloudModel{}, diagnostics
 	}
 	model.Azure = azureObject
+
+	gcpObject, gcpDiagnostics := cloudhelpers.GCPObjectValue(ctx, cloud.GCP)
+	diagnostics.Append(gcpDiagnostics...)
+	if diagnostics.HasError() {
+		return cloudModel{}, diagnostics
+	}
+	model.GCP = gcpObject
 
 	return model, diagnostics
 }

@@ -34,6 +34,19 @@ output "azure_management_group_ids" {
   ]
 }
 
+# GCP organization management projects.
+data "aikido_clouds" "gcp_management" {
+  cloud_provider        = "gcp"
+  is_management_account = true
+}
+
+output "gcp_included_folders" {
+  value = [
+    for cloud in data.aikido_clouds.gcp_management.clouds :
+    cloud.gcp.organization.included_folders
+  ]
+}
+
 resource "aikido_team_resource" "clouds" {
   for_each = toset([for id in data.aikido_clouds.aws.ids : tostring(id)])
 

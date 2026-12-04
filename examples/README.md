@@ -17,6 +17,7 @@ These are **fragments**, not a complete root module by themselves. Combine the p
 | [`data-sources/aikido_users/data-source.tf`](data-sources/aikido_users/data-source.tf) | `aikido_users` data source |
 | [`resources/aikido_aws_cloud/resource.tf`](resources/aikido_aws_cloud/resource.tf) | `aikido_aws_cloud` resource: connect a single AWS account or an AWS Organization |
 | [`resources/aikido_azure_cloud/resource.tf`](resources/aikido_azure_cloud/resource.tf) | `aikido_azure_cloud` resource: connect an Azure subscription or management account |
+| [`resources/aikido_gcp_cloud/resource.tf`](resources/aikido_gcp_cloud/resource.tf) | `aikido_gcp_cloud` resource: connect a GCP project or organization management project |
 | [`resources/aikido_repository/resource.tf`](resources/aikido_repository/resource.tf) | `aikido_repository` resource |
 | [`resources/aikido_autofix_dependency_settings/resource.tf`](resources/aikido_autofix_dependency_settings/resource.tf) | `aikido_autofix_dependency_settings` resource |
 | [`resources/aikido_autofix_sast_settings/resource.tf`](resources/aikido_autofix_sast_settings/resource.tf) | `aikido_autofix_sast_settings` resource |
