@@ -289,6 +289,33 @@ func TestDeleteMembership(t *testing.T) {
 	})
 }
 
+func TestWriteMembership_AllowedExternalSources(t *testing.T) {
+	for _, source := range []string{"gitlab", "codeowners_file"} {
+		t.Run(source, func(t *testing.T) {
+			var calls []string
+			srv := membershipAPIServer(t, &calls, teams.Team{ID: 123, Name: "Security", ExternalSource: source})
+			res := &teamUserResource{client: testClient(srv)}
+			ctx := context.Background()
+
+			_, diagnostics := res.createMembership(ctx, teamUserModel{
+				TeamID: types.Int64Value(123),
+				UserID: types.Int64Value(456),
+			})
+			if diagnostics.HasError() {
+				t.Fatalf("createMembership: %v", diagnostics)
+			}
+			if diagnostics := res.deleteMembership(ctx, 123, 456); diagnostics.HasError() {
+				t.Fatalf("deleteMembership: %v", diagnostics)
+			}
+			for _, action := range []string{"addUser", "removeUser"} {
+				if !slicesContains(calls, "POST "+teams.BasePath+"/123/"+action) {
+					t.Errorf("calls = %v, want the %s POST", calls, action)
+				}
+			}
+		})
+	}
+}
+
 func TestReadMembership(t *testing.T) {
 	t.Run("a member is found", func(t *testing.T) {
 		var calls []string

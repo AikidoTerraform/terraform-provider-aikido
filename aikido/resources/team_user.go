@@ -304,7 +304,7 @@ func (r *teamUserResource) writeMembership(ctx context.Context, teamID, userID i
 func importedTeamMembershipDiagnostics(team teams.Team) diag.Diagnostics {
 	var diagnostics diag.Diagnostics
 
-	if teams.IsImported(team) {
+	if teams.DoesAutomaticTeamMembershipSync(team) {
 		diagnostics.AddError(
 			"Team membership is managed by an external source",
 			fmt.Sprintf("Team %q (ID %d) is synced from %s, which owns its membership. "+

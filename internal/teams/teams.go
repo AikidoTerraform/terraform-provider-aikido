@@ -252,6 +252,10 @@ func IsImported(team Team) bool {
 	return team.ExternalSource != ""
 }
 
+func DoesAutomaticTeamMembershipSync(team Team) bool {
+	return IsImported(team) && team.ExternalSource != "gitlab" && team.ExternalSource != "codeowners_file"
+}
+
 // CodeRepoIDs returns the team's code repository responsibilities, sorted so
 // Terraform sees a stable set.
 func CodeRepoIDs(team Team) []int64 {
