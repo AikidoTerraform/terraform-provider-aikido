@@ -252,7 +252,7 @@ func IsImported(team Team) bool {
 	return team.ExternalSource != ""
 }
 
-func DoesAutomaticTeamMembershipSync(team Team) bool {
+func IsMembershipWriteRestricted(team Team) bool {
 	return IsImported(team) && team.ExternalSource != "gitlab" && team.ExternalSource != "codeowners_file"
 }
 
