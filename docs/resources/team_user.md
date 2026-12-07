@@ -4,7 +4,6 @@ page_title: "Aikido Team Membership"
 subcategory: ""
 description: |-
   Manages a user's team membership. The user must already exist in the workspace. Supports manually created teams and teams imported from GitLab or CODEOWNERS. Other imported teams must be managed in their source system.
-
   GitHub sync may overwrite membership changes to CODEOWNERS teams linked to a GitHub team. Manage those members in GitHub to keep them in sync.
 ---
 
