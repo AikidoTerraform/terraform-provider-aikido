@@ -40,7 +40,7 @@ type allPrChecksSettingsResource struct {
 
 type allPrChecksSettingsModel struct {
 	ID                                       types.String `tfsdk:"id"`
-	ExcludedRepos                            []int64      `tfsdk:"excluded_repos"`
+	ExcludedRepos                            types.Set    `tfsdk:"excluded_repos"`
 	MinimumSeverity                          types.String `tfsdk:"minimum_severity"`
 	FailOnDependencyScan                     types.Bool   `tfsdk:"fail_on_dependency_scan"`
 	FailOnSastScan                           types.Bool   `tfsdk:"fail_on_sast_scan"`
@@ -310,7 +310,7 @@ func (r *allPrChecksSettingsResource) Read(ctx context.Context, request resource
 	}
 
 	// get the actual repositories to update. This are the github active repos minus the excluded repos and Aikido-internal repositories.
-	actualReposToUpdate := getActualReposToUpdate(repos, prior.ExcludedRepos)
+	actualReposToUpdate := getActualReposToUpdate(repos, helpers.Int64SetValues(prior.ExcludedRepos))
 
 	// get the settings for those actual repositories to update. If no drift, return the prior state. If drift, return the settings for the drifted repository.
 	settings := keepAllPRChecksSettingsUnlessDrifted(settingsList, actualReposToUpdate, prior)
@@ -364,7 +364,7 @@ func constructAllPRChecksSettingsBody(planned allPrChecksSettingsModel) map[stri
 		"minimum_license_severity":  planned.MinimumLicenseSeverity.ValueString(),
 		"fail_on_code_quality_scan": planned.FailOnCodeQualityScan.ValueBool(),
 		"enable_code_quality_scan":  planned.EnableCodeQualityScan.ValueBool(),
-		"excluded_repos":            helpers.NormalizeIDs(planned.ExcludedRepos),
+		"excluded_repos":            helpers.Int64SetValues(planned.ExcludedRepos),
 	}
 
 	if planned.EnableCodeQualityScan.ValueBool() {
@@ -473,6 +473,7 @@ func allPRChecksSettingsFromAPI(api prChecksSettingsAPI, prior *allPrChecksSetti
 	merged := mergePRChecksSettingsAPIAndPrior(api, perRepoPrior)
 	state := allPrChecksSettingsModel{
 		ID:                                       types.StringValue(allRepoPRChecksSettingsResourceID),
+		ExcludedRepos:                            types.SetNull(types.Int64Type),
 		MinimumSeverity:                          merged.MinimumSeverity,
 		FailOnDependencyScan:                     merged.FailOnDependencyScan,
 		FailOnSastScan:                           merged.FailOnSastScan,
@@ -488,7 +489,8 @@ func allPRChecksSettingsFromAPI(api prChecksSettingsAPI, prior *allPrChecksSetti
 		PostDeepAuditInlineCommentsMinSeverity:   merged.PostDeepAuditInlineCommentsMinSeverity,
 	}
 
-	if prior != nil {
+	// excluded_repos is config-only: the bulk endpoint never reports it back.
+	if prior != nil && !prior.ExcludedRepos.IsNull() {
 		state.ExcludedRepos = prior.ExcludedRepos
 	}
 
