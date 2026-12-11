@@ -8,6 +8,7 @@ FEATURES:
 
 BUG FIXES:
 
+- `aikido_all_repo_pr_checks_settings`: `excluded_repos` now accepts values that are only known after apply, such as repository IDs read from the `aikido_repository` data source. `terraform validate` previously failed with a value conversion error.
 - `aikido_team_user` no longer incorrectly blocks adding or removing members of teams whose `external_source` is `gitlab` or `codeowners_file`.
 
 ## 1.8.0

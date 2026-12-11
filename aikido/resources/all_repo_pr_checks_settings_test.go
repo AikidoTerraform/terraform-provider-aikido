@@ -10,13 +10,16 @@ import (
 	"testing"
 
 	"github.com/AikidoTerraform/terraform-provider-aikido/internal/repositories"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 func TestConstructAllPRChecksSettingsBody(t *testing.T) {
 	base := allPrChecksSettingsModel{
-		ExcludedRepos:                            []int64{1234},
+		ExcludedRepos:                            int64Set(1234),
 		MinimumSeverity:                          types.StringValue("critical"),
 		FailOnDependencyScan:                     types.BoolValue(false),
 		FailOnSastScan:                           types.BoolValue(false),
@@ -49,7 +52,7 @@ func TestConstructAllPRChecksSettingsBody(t *testing.T) {
 		{
 			name: "sends empty excluded_repos when omitted",
 			mutate: func(m *allPrChecksSettingsModel) {
-				m.ExcludedRepos = nil
+				m.ExcludedRepos = types.SetNull(types.Int64Type)
 			},
 			check: func(t *testing.T, body map[string]any) {
 				t.Helper()
@@ -224,7 +227,7 @@ func TestValidateAllPRChecksSettings(t *testing.T) {
 func TestAllPRChecksSettingsStateFromPlan(t *testing.T) {
 	state := allPRChecksSettingsStateFromPlan(allPrChecksSettingsModel{
 		ID:                                       types.StringUnknown(),
-		ExcludedRepos:                            nil,
+		ExcludedRepos:                            types.SetNull(types.Int64Type),
 		MinimumSeverity:                          types.StringValue("critical"),
 		FailOnDependencyScan:                     types.BoolValue(false),
 		EnableCodeQualityScan:                    types.BoolValue(false),
@@ -239,8 +242,8 @@ func TestAllPRChecksSettingsStateFromPlan(t *testing.T) {
 	if state.ID.ValueString() != allRepoPRChecksSettingsResourceID {
 		t.Errorf("id = %q, want %s", state.ID.ValueString(), allRepoPRChecksSettingsResourceID)
 	}
-	if state.ExcludedRepos != nil {
-		t.Errorf("excluded_repos = %#v, want nil", state.ExcludedRepos)
+	if !state.ExcludedRepos.IsNull() {
+		t.Errorf("excluded_repos = %#v, want null", state.ExcludedRepos)
 	}
 	if state.PostInlineCommentsMinSeverity.ValueString() != "none" {
 		t.Errorf("post_inline = %q, want none", state.PostInlineCommentsMinSeverity.ValueString())
@@ -293,7 +296,7 @@ func TestSetAllPRChecksSettings_PostsThenUsesPlan(t *testing.T) {
 
 	plan := allPrChecksSettingsModel{
 		ID:                                       types.StringUnknown(),
-		ExcludedRepos:                            []int64{1234},
+		ExcludedRepos:                            int64Set(1234),
 		MinimumSeverity:                          types.StringValue("critical"),
 		FailOnDependencyScan:                     types.BoolValue(false),
 		FailOnSastScan:                           types.BoolValue(false),
@@ -328,7 +331,7 @@ func TestSetAllPRChecksSettings_PostsThenUsesPlan(t *testing.T) {
 	if state.ID.ValueString() != allRepoPRChecksSettingsResourceID {
 		t.Errorf("id = %q, want %s", state.ID.ValueString(), allRepoPRChecksSettingsResourceID)
 	}
-	if !reflect.DeepEqual(state.ExcludedRepos, []int64{1234}) {
+	if !state.ExcludedRepos.Equal(int64Set(1234)) {
 		t.Errorf("state excluded_repos = %#v", state.ExcludedRepos)
 	}
 	if state.MinimumSeverity.ValueString() != "critical" {
@@ -375,7 +378,7 @@ func TestSetAllPRChecksSettings_InvalidatesListCache(t *testing.T) {
 	}
 
 	plan := allPrChecksSettingsModel{
-		ExcludedRepos:                            []int64{},
+		ExcludedRepos:                            int64Set(),
 		MinimumSeverity:                          types.StringValue("critical"),
 		FailOnDependencyScan:                     types.BoolValue(false),
 		FailOnSastScan:                           types.BoolValue(false),
@@ -433,7 +436,7 @@ func TestGetActualReposToUpdate(t *testing.T) {
 func TestKeepAllPRChecksSettingsUnlessDrifted(t *testing.T) {
 	prior := allPrChecksSettingsModel{
 		ID:                                       types.StringValue(allRepoPRChecksSettingsResourceID),
-		ExcludedRepos:                            []int64{1234},
+		ExcludedRepos:                            int64Set(1234),
 		MinimumSeverity:                          types.StringValue("critical"),
 		FailOnDependencyScan:                     types.BoolValue(false),
 		FailOnSastScan:                           types.BoolValue(false),
@@ -465,7 +468,7 @@ func TestKeepAllPRChecksSettingsUnlessDrifted(t *testing.T) {
 		if got.MinimumSeverity.ValueString() != "critical" {
 			t.Fatalf("minimum_severity = %q, want critical from prior", got.MinimumSeverity.ValueString())
 		}
-		if !reflect.DeepEqual(got.ExcludedRepos, []int64{1234}) {
+		if !got.ExcludedRepos.Equal(int64Set(1234)) {
 			t.Errorf("excluded_repos = %#v, want preserved", got.ExcludedRepos)
 		}
 	})
@@ -598,4 +601,64 @@ func TestKeepAllPRChecksSettingsUnlessDrifted_SkipsInactiveNonGitHubAndSynthetic
 			t.Fatal("expected match: skipped repos must not hide or create drift")
 		}
 	})
+}
+
+// allRepoPRChecksConfig builds the config the way Terraform would, so
+// ValidateConfig sees the same attribute set the provider serves.
+func allRepoPRChecksConfig(t *testing.T, values map[string]attr.Value) tfsdk.Config {
+	t.Helper()
+
+	var response resource.SchemaResponse
+	(&allPrChecksSettingsResource{}).Schema(context.Background(), resource.SchemaRequest{}, &response)
+	failOn(t, response.Diagnostics)
+
+	resourceSchema := response.Schema
+	attributeValues := make(map[string]attr.Value, len(resourceSchema.Attributes))
+	for name, attribute := range resourceSchema.Attributes {
+		if supplied, ok := values[name]; ok {
+			attributeValues[name] = supplied
+			continue
+		}
+
+		if setType, isSet := attribute.GetType().(types.SetType); isSet {
+			attributeValues[name] = types.SetNull(setType.ElementType())
+			continue
+		}
+
+		attributeValues[name] = nullOf(attribute)
+	}
+
+	object, diagnostics := types.ObjectValue(objectTypes(resourceSchema), attributeValues)
+	failOn(t, diagnostics)
+
+	raw, err := object.ToTerraformValue(context.Background())
+	if err != nil {
+		t.Fatalf("building config value: %v", err)
+	}
+
+	return tfsdk.Config{Schema: resourceSchema, Raw: raw}
+}
+
+func TestAllPRChecksSettingsValidateConfigUnknownExcludedRepos(t *testing.T) {
+	ctx := context.Background()
+
+	config := allRepoPRChecksConfig(t, map[string]attr.Value{
+		"excluded_repos":            types.SetUnknown(types.Int64Type),
+		"minimum_severity":          types.StringValue("critical"),
+		"fail_on_dependency_scan":   types.BoolValue(true),
+		"fail_on_sast_scan":         types.BoolValue(false),
+		"fail_on_iac_scan":          types.BoolValue(false),
+		"fail_on_secrets_scan":      types.BoolValue(false),
+		"fail_on_malware_scan":      types.BoolValue(false),
+		"minimum_license_severity":  types.StringValue("none"),
+		"fail_on_code_quality_scan": types.BoolValue(false),
+		"enable_code_quality_scan":  types.BoolValue(false),
+	})
+
+	var response resource.ValidateConfigResponse
+	(&allPrChecksSettingsResource{}).ValidateConfig(ctx, resource.ValidateConfigRequest{Config: config}, &response)
+
+	if response.Diagnostics.HasError() {
+		t.Fatalf("excluded_repos derived from a data source must validate: %v", response.Diagnostics)
+	}
 }
