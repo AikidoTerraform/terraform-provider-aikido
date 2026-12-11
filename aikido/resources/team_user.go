@@ -48,10 +48,11 @@ func (r *teamUserResource) Metadata(_ context.Context, request resource.Metadata
 
 func (r *teamUserResource) Schema(_ context.Context, _ resource.SchemaRequest, response *resource.SchemaResponse) {
 	response.Schema = schema.Schema{
-		Description: "Manages one user's membership of a team created in Aikido. " +
-			"The user must already exist in the workspace; this resource never invites, onboards or deactivates anyone. " +
-			"Membership of teams synced from a Git provider belongs to that provider and is rejected: " +
-			"add the user to the team in the Git provider instead, or use a separate Aikido team.",
+		Description: "Manages a user's team membership. The user must already exist in the workspace. " +
+			"Supports manually created teams and teams imported from GitLab or CODEOWNERS. " +
+			"Other imported teams must be managed in their source system.\n\n" +
+			"GitHub sync may overwrite membership changes to CODEOWNERS teams linked to a GitHub team. " +
+			"Manage those members in GitHub to keep them in sync.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:    true,
@@ -304,7 +305,7 @@ func (r *teamUserResource) writeMembership(ctx context.Context, teamID, userID i
 func importedTeamMembershipDiagnostics(team teams.Team) diag.Diagnostics {
 	var diagnostics diag.Diagnostics
 
-	if teams.IsImported(team) {
+	if teams.IsMembershipWriteRestricted(team) {
 		diagnostics.AddError(
 			"Team membership is managed by an external source",
 			fmt.Sprintf("Team %q (ID %d) is synced from %s, which owns its membership. "+

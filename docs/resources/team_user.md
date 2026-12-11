@@ -3,12 +3,15 @@
 page_title: "Aikido Team Membership"
 subcategory: ""
 description: |-
-  Manages one user's membership of a team created in Aikido. The user must already exist in the workspace; this resource never invites, onboards or deactivates anyone. Membership of teams synced from a Git provider belongs to that provider and is rejected: add the user to the team in the Git provider instead, or use a separate Aikido team.
+  Manages a user's team membership. The user must already exist in the workspace. Supports manually created teams and teams imported from GitLab or CODEOWNERS. Other imported teams must be managed in their source system.
+  GitHub sync may overwrite membership changes to CODEOWNERS teams linked to a GitHub team. Manage those members in GitHub to keep them in sync.
 ---
 
 # aikido_team_user (Resource)
 
-Manages one user's membership of a team created in Aikido. The user must already exist in the workspace; this resource never invites, onboards or deactivates anyone. Membership of teams synced from a Git provider belongs to that provider and is rejected: add the user to the team in the Git provider instead, or use a separate Aikido team.
+Manages a user's team membership. The user must already exist in the workspace. Supports manually created teams and teams imported from GitLab or CODEOWNERS. Other imported teams must be managed in their source system.
+
+GitHub sync may overwrite membership changes to CODEOWNERS teams linked to a GitHub team. Manage those members in GitHub to keep them in sync.
 
 ## Example Usage
 
@@ -92,8 +95,6 @@ Import is supported using the following syntax:
 The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import) can be used, for example:
 
 ```shell
-# Memberships are imported as team_id:user_id. Only teams created in Aikido can
-# be managed this way; memberships of teams synced from a Git provider are
-# rejected.
+# Import an existing membership using team_id:user_id.
 terraform import aikido_team_user.payments_alice 123:456
 ```
