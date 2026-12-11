@@ -6,6 +6,10 @@ FEATURES:
 - **New Resource:** `aikido_custom_sast_rule` creates and manages custom security checks for code repository scans.
 - **New Data Source:** `aikido_custom_sast_rules` lists the workspace's custom SAST rules and identifies rules that failed during a scan.
 
+BUG FIXES:
+
+- `aikido_team_user` no longer incorrectly blocks adding or removing members of teams whose `external_source` is `gitlab` or `codeowners_file`.
+
 ## 1.8.0
 
 FEATURES:
