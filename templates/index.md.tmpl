@@ -26,7 +26,9 @@ Large initial applies can take longer because workspace API rate limits apply. B
 
 ## Teams and Git provider synchronisation
 
-`aikido_team`, `aikido_team_user` and `aikido_team_resource` support teams created in Aikido. Teams synced from a Git provider are read-only in the Terraform provider.
+`aikido_team` and `aikido_team_resource` support teams created in Aikido. `aikido_team_user` also supports membership changes to teams imported from GitLab or CODEOWNERS. Other imported teams must be managed in their source system.
+
+GitHub sync may overwrite membership changes to CODEOWNERS teams linked to a GitHub team. Manage those members in GitHub to keep them in sync.
 
 To give people access that their Git provider does not grant — security engineers who are not assigned to every repository, for instance — create an Aikido team for them and link the repositories to it. That access is independent of the Git provider and survives synchronisation.
 
