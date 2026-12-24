@@ -142,6 +142,7 @@ func (p *aikidoProvider) DataSources(_ context.Context) []func() datasource.Data
 		datasources.NewContainersDataSource,
 		datasources.NewTeamsDataSource,
 		datasources.NewUsersDataSource,
+		datasources.NewCloudsDataSource,
 		datasources.NewCustomSastRulesDataSource,
 	}
 }
