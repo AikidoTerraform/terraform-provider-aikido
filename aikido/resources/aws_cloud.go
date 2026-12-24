@@ -87,7 +87,7 @@ func (r *awsCloudResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 					"Updatable only for single-account connections; changing it on an organization-linked cloud forces replacement.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplaceIf(
-						roleARNRequiresReplaceWhenOrganization,
+						clouds.CloudCredentialsRequiresReplaceWhenOrganization,
 						"organization role ARN",
 						"Changing the role ARN on an organization-linked cloud forces a new cloud connection.",
 					),
@@ -505,18 +505,4 @@ func identityOnlyAWSCloud(id int64, planned awsCloudModel) awsCloudModel {
 		ExternalID:    types.StringNull(),
 		LastScannedAt: types.Int64Null(),
 	}
-}
-
-// roleARNRequiresReplaceWhenOrganization forces replacement when role_arn
-// changes on an organization-linked cloud. The public update API does not
-// accept a new role for management accounts; silently omitting it left Terraform
-// drifted against state after read-back.
-func roleARNRequiresReplaceWhenOrganization(ctx context.Context, request planmodifier.StringRequest, response *stringplanmodifier.RequiresReplaceIfFuncResponse) {
-	var organization types.Object
-	response.Diagnostics.Append(request.State.GetAttribute(ctx, path.Root("organization"), &organization)...)
-	if response.Diagnostics.HasError() {
-		return
-	}
-
-	response.RequiresReplace = !organization.IsNull() && !organization.IsUnknown()
 }
