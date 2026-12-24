@@ -2,6 +2,7 @@
 
 FEATURES:
 
+- **New Resource:** `aikido_aws_cloud` connects a single AWS account or an Organization management account to Aikido.
 - **New Data Source:** `aikido_clouds` looks up connected AWS, Azure, and GCP clouds by name, provider, environment, external ID, or management-account status, including organization sync settings and numeric IDs for team linking.
 - **New Resource:** `aikido_container_clone` lets you scan multiple tags of the same container image.
 - **New Resource:** `aikido_custom_sast_rule` creates and manages custom security checks for code repository scans.
