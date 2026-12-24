@@ -1,8 +1,17 @@
-## 1.9.0
+## 1.10.0
 
 FEATURES:
 
 - **New Data Source:** `aikido_clouds` looks up connected AWS, Azure, and GCP clouds by name, provider, environment, external ID, or management-account status, including organization sync settings and numeric IDs for team linking.
+
+BUG FIXES:
+
+- Updated gRPC-Go from v1.83.2 to v1.86.0 and its required dependencies to include upstream security fixes.
+
+## 1.9.0
+
+FEATURES:
+
 - **New Resource:** `aikido_container_clone` lets you scan multiple tags of the same container image.
 - **New Resource:** `aikido_custom_sast_rule` creates and manages custom security checks for code repository scans.
 - **New Data Source:** `aikido_custom_sast_rules` lists the workspace's custom SAST rules and identifies rules that failed during a scan.
