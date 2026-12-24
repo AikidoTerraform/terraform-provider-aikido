@@ -11,6 +11,8 @@ import (
 	"strings"
 
 	"github.com/AikidoTerraform/terraform-provider-aikido/internal/client"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 const (
@@ -293,4 +295,25 @@ func SplitCommaSeparated(value string) []string {
 	}
 
 	return out
+}
+
+func StringListValues(ctx context.Context, list types.List) ([]string, diag.Diagnostics) {
+	if list.IsNull() || list.IsUnknown() {
+		return nil, nil
+	}
+
+	values := []string{}
+	diagnostics := list.ElementsAs(ctx, &values, false)
+
+	return values, diagnostics
+}
+
+func ParseCloudID(cloudID string) (int64, error) {
+	id, err := strconv.ParseInt(cloudID, 10, 64)
+
+	if err != nil {
+		return 0, fmt.Errorf("invalid cloud id %q: %w", cloudID, err)
+	}
+
+	return id, nil
 }
