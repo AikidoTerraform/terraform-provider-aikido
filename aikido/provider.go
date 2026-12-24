@@ -133,6 +133,7 @@ func (p *aikidoProvider) Resources(_ context.Context) []func() resource.Resource
 		resources.NewUserPermissionsResource,
 		resources.NewAWSCloudResource,
 		resources.NewAzureCloudResource,
+		resources.NewGCPCloudResource,
 		resources.NewCustomSastRuleResource,
 	}
 }

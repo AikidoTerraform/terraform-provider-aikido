@@ -2,6 +2,7 @@
 
 FEATURES:
 
+- **New Resource:** `aikido_gcp_cloud` connects a GCP project or organization management project and manages sync scopes, exclusions, and credentials.
 - **New Resource:** `aikido_azure_cloud` connects an Azure subscription or organization management account, manages sync scopes and exclusions, and rotates application credentials.
 - **New Resource:** `aikido_aws_cloud` connects a single AWS account or an Organization management account to Aikido.
 - **New Data Source:** `aikido_clouds` looks up connected AWS, Azure, and GCP clouds by name, provider, environment, external ID, or management-account status, including organization sync settings and numeric IDs for team linking.

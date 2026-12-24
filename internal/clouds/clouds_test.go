@@ -89,6 +89,9 @@ func TestGCPOrganizationScopeIDs(t *testing.T) {
 	if got := GCPIDsWithPrefix("folders/456,projects/blocked", "folders/"); strings.Join(got, ",") != "456" {
 		t.Fatalf("filtered IDs = %v", got)
 	}
+	if got := GCPAddPrefix([]string{"456", "folders/789"}, "folders/"); strings.Join(got, ",") != "folders/456,folders/789" {
+		t.Fatalf("prefixed IDs = %v", got)
+	}
 }
 
 func TestCreateAWSAndList(t *testing.T) {
