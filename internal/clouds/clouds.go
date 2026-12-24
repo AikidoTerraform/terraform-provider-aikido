@@ -1,0 +1,218 @@
+package clouds
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"slices"
+	"strings"
+
+	"github.com/AikidoTerraform/terraform-provider-aikido/internal/client"
+)
+
+const (
+	BasePath        = "/public/v1/clouds"
+	pageSize        = 100
+	cacheKey        = "clouds"
+	listQueryParams = "org_details=true"
+
+	// Environment purpose values accepted by the clouds API.
+	EnvironmentProduction  = "production"
+	EnvironmentStaging     = "staging"
+	EnvironmentDevelopment = "development"
+	EnvironmentMixed       = "mixed"
+)
+
+var SupportedProviders = []string{ProviderAWS, ProviderAzure, ProviderGCP}
+
+// SupportedEnvironments are the environment purpose values the API accepts.
+var SupportedEnvironments = []string{
+	EnvironmentProduction,
+	EnvironmentStaging,
+	EnvironmentDevelopment,
+	EnvironmentMixed,
+}
+
+func IsSupported(provider string) bool {
+	return slices.Contains(SupportedProviders, provider)
+}
+
+type Cloud struct {
+	ID            int64  `json:"id"`
+	Name          string `json:"name"`
+	Provider      string `json:"provider"`
+	Environment   string `json:"environment"` // one of SupportedEnvironments
+	ExternalID    string `json:"external_id"`
+	LastScannedAt int64  `json:"last_scanned_at"`
+
+	AWS   *AWSDetails   `json:"-"`
+	Azure *AzureDetails `json:"-"`
+	GCP   *GCPDetails   `json:"-"`
+}
+
+type CloudOrganization struct {
+	OrganizationID       string `json:"organization_id"`
+	SyncedUnitIDs        string `json:"synced_unit_ids"`
+	ExcludedAccounts     string `json:"excluded_accounts"`
+	ExcludedFolders      string `json:"excluded_folders"`
+	ContainerScanEnabled bool   `json:"container_scan_enabled"`
+	VMScanEnabled        bool   `json:"vm_scan_enabled"`
+}
+
+// GetAllClouds returns every cloud from the shared list cache, sorted by ID.
+func GetAllClouds(ctx context.Context, apiClient *client.Client) ([]Cloud, error) {
+	byID, err := cachedByID(ctx, apiClient)
+	if err != nil {
+		return nil, err
+	}
+
+	all := make([]Cloud, 0, len(byID))
+	for _, cloud := range byID {
+		all = append(all, cloud)
+	}
+
+	slices.SortFunc(all, func(left, right Cloud) int {
+		return cmp.Compare(left.ID, right.ID)
+	})
+
+	return all, nil
+}
+
+// GetAllCloudsBySupportedProvider is GetAllClouds filtered to SupportedProviders.
+func GetAllCloudsBySupportedProvider(ctx context.Context, apiClient *client.Client) ([]Cloud, error) {
+	all, err := GetAllClouds(ctx, apiClient)
+	if err != nil {
+		return nil, err
+	}
+
+	supported := make([]Cloud, 0, len(all))
+	for _, cloud := range all {
+		if IsSupported(cloud.Provider) {
+			supported = append(supported, cloud)
+		}
+	}
+
+	return supported, nil
+}
+
+func cachedByID(ctx context.Context, apiClient *client.Client) (map[int64]Cloud, error) {
+	return client.LoadCached(apiClient, ctx, cacheKey, func(ctx context.Context) (map[int64]Cloud, error) {
+		items, err := client.FetchAllPages[Cloud](ctx, apiClient, BasePath, pageSize, listQueryParams)
+
+		if err != nil {
+			return nil, err
+		}
+
+		byID := make(map[int64]Cloud, len(items))
+		for _, cloud := range items {
+			byID[cloud.ID] = cloud
+		}
+
+		return byID, nil
+	})
+}
+
+func (c *Cloud) UnmarshalJSON(data []byte) error {
+	type shared Cloud
+	var decoded shared
+
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		return err
+	}
+
+	next := Cloud(decoded)
+
+	var details any
+	switch next.Provider {
+	case ProviderAWS:
+		next.AWS = &AWSDetails{}
+		details = next.AWS
+	case ProviderAzure:
+		next.Azure = &AzureDetails{}
+		details = next.Azure
+	case ProviderGCP:
+		next.GCP = &GCPDetails{}
+		details = next.GCP
+	}
+
+	if details != nil {
+		if err := json.Unmarshal(data, details); err != nil {
+			return err
+		}
+	}
+
+	*c = next
+	return nil
+}
+
+func (c Cloud) MarshalJSON() ([]byte, error) {
+	type shared Cloud
+	sharedJSON, err := json.Marshal(shared(c))
+	if err != nil {
+		return nil, err
+	}
+
+	var details any
+	switch c.Provider {
+	case ProviderAWS:
+		if c.AWS != nil {
+			details = c.AWS
+		}
+	case ProviderAzure:
+		if c.Azure != nil {
+			details = c.Azure
+		}
+	case ProviderGCP:
+		if c.GCP != nil {
+			details = c.GCP
+		}
+	}
+
+	if details == nil {
+		return sharedJSON, nil
+	}
+
+	detailsJSON, err := json.Marshal(details)
+	if err != nil {
+		return nil, err
+	}
+
+	return mergeJSONObjects(sharedJSON, detailsJSON)
+}
+
+func mergeJSONObjects(base, extra []byte) ([]byte, error) {
+	var left, right map[string]json.RawMessage
+
+	if err := json.Unmarshal(base, &left); err != nil {
+		return nil, err
+	}
+
+	if err := json.Unmarshal(extra, &right); err != nil {
+		return nil, err
+	}
+
+	for key, value := range right {
+		left[key] = value
+	}
+
+	return json.Marshal(left)
+}
+
+func SplitCommaSeparated(value string) []string {
+	if strings.TrimSpace(value) == "" {
+		return []string{}
+	}
+
+	parts := strings.Split(value, ",")
+	out := make([]string, 0, len(parts))
+
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+
+		if part != "" {
+			out = append(out, part)
+		}
+	}
+
+	return out
+}

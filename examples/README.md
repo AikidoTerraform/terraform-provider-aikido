@@ -11,6 +11,7 @@ These are **fragments**, not a complete root module by themselves. Combine the p
 | [`provider/provider.tf`](provider/provider.tf) | `required_providers` + `provider "aikido"` block |
 | [`data-sources/aikido_repository/data-source.tf`](data-sources/aikido_repository/data-source.tf) | `aikido_repository` data source: look up exactly one repository by name, filtered server-side |
 | [`data-sources/aikido_repositories/data-source.tf`](data-sources/aikido_repositories/data-source.tf) | `aikido_repositories` data source: look up repositories by name instead of by numeric ID |
+| [`data-sources/aikido_clouds/data-source.tf`](data-sources/aikido_clouds/data-source.tf) | `aikido_clouds` data source: look up AWS, Azure, and GCP clouds, including organization management accounts |
 | [`data-sources/aikido_teams/data-source.tf`](data-sources/aikido_teams/data-source.tf) | `aikido_teams` data source |
 | [`data-sources/aikido_users/data-source.tf`](data-sources/aikido_users/data-source.tf) | `aikido_users` data source |
 | [`resources/aikido_repository/resource.tf`](resources/aikido_repository/resource.tf) | `aikido_repository` resource |
@@ -177,6 +178,7 @@ Prefer env vars for credentials so secrets are not committed. The provider block
 
 ## Notes
 
+- `aikido_clouds` lists connected AWS, Azure, and GCP clouds. Filter with `name`, `cloud_provider`, `environment`, `external_id`, or `is_management_account`. Provider-specific details include organization sync settings. Use `ids` with `aikido_team_resource.cloud_id`.
 - `aikido_repositories` is a read-only lookup, so config never has to hard-code Aikido's numeric repository IDs. Filter with `name`, `branch` and `active` (combined with AND); omit all three to get every repository, active and inactive.
   - `name` matches **exactly** — it is not a substring or glob match. To select repositories by naming convention, omit `name` and filter the `repositories` list with a Terraform expression such as `startswith(repository.name, "team-a-")`, `endswith(...)` or `can(regex(...))`.
   - Use `ids` (Set of Number) wherever a resource wants numeric IDs: assign it straight to `repo_ids`, or `one(...ids)` to a single `code_repo_id`. Use `repositories[*].id` (String) for `aikido_repository`'s `id`.
