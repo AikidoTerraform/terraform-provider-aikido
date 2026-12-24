@@ -4,7 +4,10 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"fmt"
+	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/AikidoTerraform/terraform-provider-aikido/internal/client"
@@ -37,6 +40,10 @@ func IsSupported(provider string) bool {
 	return slices.Contains(SupportedProviders, provider)
 }
 
+func IsValidEnvironment(environment string) bool {
+	return slices.Contains(SupportedEnvironments, environment)
+}
+
 type Cloud struct {
 	ID            int64  `json:"id"`
 	Name          string `json:"name"`
@@ -57,6 +64,17 @@ type CloudOrganization struct {
 	ExcludedFolders      string `json:"excluded_folders"`
 	ContainerScanEnabled bool   `json:"container_scan_enabled"`
 	VMScanEnabled        bool   `json:"vm_scan_enabled"`
+}
+
+type UpdateCloudInput struct {
+	Name        string `json:"name"`
+	Environment string `json:"environment"` // one of SupportedEnvironments
+}
+
+type UpdateCloudOrganizationInput struct {
+	SyncedUnitIDs    string `json:"synced_unit_ids"`
+	ExcludedAccounts string `json:"excluded_accounts"`
+	ExcludedFolders  string `json:"excluded_folders"`
 }
 
 // GetAllClouds returns every cloud from the shared list cache, sorted by ID.
@@ -93,6 +111,66 @@ func GetAllCloudsBySupportedProvider(ctx context.Context, apiClient *client.Clie
 	}
 
 	return supported, nil
+}
+
+// ByID looks up one cloud in the shared list cache.
+func ByID(ctx context.Context, apiClient *client.Client, id int64) (Cloud, error) {
+	byID, err := cachedByID(ctx, apiClient)
+	if err != nil {
+		return Cloud{}, err
+	}
+
+	cached, ok := byID[id]
+	if !ok {
+		return Cloud{}, fmt.Errorf("%w: cloud %d", client.ErrNotInList, id)
+	}
+
+	return cached, nil
+}
+
+// Get fetches one cloud by ID from the detail endpoint and refreshes that entry
+// in the list cache when present.
+func Get(ctx context.Context, apiClient *client.Client, id int64) (Cloud, error) {
+	var cloud Cloud
+	if err := apiClient.Do(ctx, http.MethodGet, DetailPath(id)+"?"+listQueryParams, nil, &cloud); err != nil {
+		return Cloud{}, err
+	}
+
+	client.UpdateCached(apiClient, cacheKey, func(byID map[int64]Cloud) map[int64]Cloud {
+		next := make(map[int64]Cloud, len(byID)+1)
+
+		for id, existing := range byID {
+			next[id] = existing
+		}
+
+		next[cloud.ID] = cloud
+		return next
+	})
+
+	return cloud, nil
+}
+
+// Delete removes a cloud connection.
+func Delete(ctx context.Context, apiClient *client.Client, id int64) error {
+	defer client.InvalidateCached(apiClient, cacheKey)
+	return apiClient.Do(ctx, http.MethodDelete, DetailPath(id), nil, nil)
+}
+
+// Update updates a cloud connection.
+func Update(ctx context.Context, apiClient *client.Client, id int64, input UpdateCloudInput) error {
+	defer client.InvalidateCached(apiClient, cacheKey)
+	return apiClient.Do(ctx, http.MethodPut, DetailPath(id), input, nil)
+}
+
+// update cloud organization settings.
+func UpdateOrganization(ctx context.Context, apiClient *client.Client, id int64, input UpdateCloudOrganizationInput) error {
+	defer client.InvalidateCached(apiClient, cacheKey)
+	return apiClient.Do(ctx, http.MethodPut, DetailPath(id)+"/organization", input, nil)
+}
+
+// DetailPath is the path of a single cloud.
+func DetailPath(id int64) string {
+	return BasePath + "/" + strconv.FormatInt(id, 10)
 }
 
 func cachedByID(ctx context.Context, apiClient *client.Client) (map[int64]Cloud, error) {
