@@ -206,6 +206,21 @@ func TestWrites_SendNormalizedRule(t *testing.T) {
 	}
 }
 
+func TestCreate_AcceptsStringID(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, `{"id":"123"}`)
+	}))
+	t.Cleanup(srv.Close)
+
+	id, err := Create(context.Background(), testClient(srv), Write{})
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if id != 123 {
+		t.Errorf("id = %d, want 123", id)
+	}
+}
+
 func TestCreate_RejectsResponseWithoutID(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, `{"success":1}`)

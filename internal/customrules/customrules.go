@@ -6,6 +6,7 @@ package customrules
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -103,18 +104,19 @@ func Get(ctx context.Context, apiClient *client.Client, id int64) (Rule, error) 
 // Create adds a custom rule and returns its new ID.
 func Create(ctx context.Context, apiClient *client.Client, write Write) (int64, error) {
 	var created struct {
-		ID int64 `json:"id"`
+		ID json.Number `json:"id"`
 	}
 	if err := apiClient.Do(ctx, http.MethodPost, BasePath, normalized(write), &created); err != nil {
 		return 0, err
 	}
+	id, err := created.ID.Int64()
 	// A zero ID would be saved to state, read back as a 404 and dropped, so every
 	// apply would create another rule while Terraform tracks none of them.
-	if created.ID == 0 {
+	if err != nil || id == 0 {
 		return 0, fmt.Errorf("empty id in create custom rule response")
 	}
 
-	return created.ID, nil
+	return id, nil
 }
 
 // Update replaces every field of a custom rule.

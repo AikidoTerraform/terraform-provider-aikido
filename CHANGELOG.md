@@ -1,3 +1,9 @@
+## 1.10.1
+
+BUG FIXES:
+
+- `aikido_custom_sast_rule`: creating a rule now works when the API returns the new rule's ID as a string. Previously the apply failed with a JSON decoding error after the rule was created, so the rule was missing from state and each re-apply created another one.
+
 ## 1.10.0
 
 FEATURES:
