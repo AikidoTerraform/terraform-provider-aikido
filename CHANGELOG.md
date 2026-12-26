@@ -8,6 +8,7 @@ BUG FIXES:
 
 FEATURES:
 
+- **New Resource:** `aikido_aws_cloud` connects a single AWS account or an Organization management account to Aikido.
 - **New Data Source:** `aikido_clouds` looks up connected AWS, Azure, and GCP clouds by name, provider, environment, external ID, or management-account status, including organization sync settings and numeric IDs for team linking.
 
 BUG FIXES:
