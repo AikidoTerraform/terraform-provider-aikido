@@ -1,3 +1,9 @@
+## Unreleased
+
+FEATURES:
+
+- **New Resource:** `aikido_parent_team` manages parent teams and their child-team relationships, including numeric-ID import. Requires parent teams to be enabled and the API to expose parent-team hierarchy fields.
+
 ## 1.10.1
 
 BUG FIXES:
