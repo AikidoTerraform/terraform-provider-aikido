@@ -70,6 +70,8 @@ type Team struct {
 	Active           bool             `json:"active"`
 	ExternalSource   string           `json:"external_source"`
 	ExternalSourceID string           `json:"external_source_id"`
+	IsParentTeam     *bool            `json:"is_parent_team"`
+	ChildTeamIDs     []int64          `json:"child_team_ids"`
 	Responsibilities []Responsibility `json:"responsibilities"`
 }
 
